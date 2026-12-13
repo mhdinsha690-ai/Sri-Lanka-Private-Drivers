@@ -1,0 +1,153 @@
+@import 'tailwindcss';
+
+/* Theme tokens (spec section 2). Tailwind v4 reads these instead of tailwind.config.ts:
+   navy { DEFAULT #0B1F3A, light #16345C }, gold { DEFAULT #C9A227, light #F6EEC9 },
+   gray { 50 #F4F5F7, 300 #D1D5DB, 600 #4B5563 } */
+@theme {
+  --color-navy: #0b1f3a;
+  --color-navy-light: #16345c;
+  --color-gold: #c9a227;
+  --color-gold-light: #f6eec9;
+  --color-gray-50: #f4f5f7;
+  --color-gray-300: #d1d5db;
+  --color-gray-600: #4b5563;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-playfair), Georgia, 'Times New Roman', serif;
+
+  --shadow-card: 0 1px 2px rgb(11 31 58 / 0.04), 0 6px 20px rgb(11 31 58 / 0.06);
+  --radius-card: 12px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-gray-50 text-navy antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-navy;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(11 31 58 / 0.45);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-[12px] bg-white shadow-card;
+  }
+  .input {
+    @apply block w-full min-h-11 rounded-lg border border-gray-300 bg-white px-3 py-2 text-[15px] text-navy placeholder:text-gray-400 focus:border-gold focus:ring-2 focus:ring-gold/30 focus:outline-none disabled:bg-gray-50 disabled:text-gray-600;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium text-navy;
+  }
+  .hint {
+    @apply mt-1 text-xs text-gray-600;
+  }
+  .table {
+    @apply w-full text-left text-sm;
+  }
+  .table th {
+    @apply bg-navy px-3 py-2.5 text-xs font-semibold tracking-wide text-white uppercase first:rounded-tl-lg last:rounded-tr-lg;
+  }
+  .table td {
+    @apply border-b border-gray-300/60 px-3 py-2.5 align-top;
+  }
+  .table tbody tr:nth-child(even) td {
+    @apply bg-gray-50/70;
+  }
+  .gold-line {
+    @apply border-b-2 border-gold;
+  }
+}
+
+/* Leaflet numbered markers */
+.ea-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: var(--color-gold);
+  color: var(--color-navy);
+  border: 2px solid #fff;
+  font: 700 13px/1 var(--font-inter), system-ui, sans-serif;
+  box-shadow: 0 2px 6px rgb(11 31 58 / 0.35);
+}
+.ea-marker.is-upcoming {
+  background: #d1d5db;
+  color: #4b5563;
+}
+.ea-marker.is-done {
+  background: var(--color-gold);
+}
+.ea-pin {
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px 9999px 9999px 0;
+  transform: rotate(-45deg);
+  background: var(--color-navy);
+  border: 3px solid var(--color-gold);
+}
+.leaflet-container {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  border-radius: 12px;
+  z-index: 0;
+}
+
+/* Vehicle animation on the tracking page */
+@keyframes ea-drive {
+  0% {
+    transform: translateX(-30%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+@keyframes ea-road {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+@keyframes ea-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+.ea-drive {
+  animation: ea-drive 9s linear infinite;
+}
+.ea-bounce {
+  animation: ea-bounce 0.6s ease-in-out infinite;
+}
+.ea-road {
+  animation: ea-road 0.8s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ea-drive,
+  .ea-bounce,
+  .ea-road {
+    animation: none;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
