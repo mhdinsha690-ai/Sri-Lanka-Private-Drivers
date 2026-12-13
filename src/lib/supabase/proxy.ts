@@ -27,10 +27,11 @@ export async function updateSession(request: NextRequest) {
     },
   })
 
-  // Do not put code between createServerClient and getUser().
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // Do not put code between createServerClient and getClaims().
+  // getClaims() checks the session token's signature locally (no trip to Supabase Auth when the
+  // project uses JWT signing keys) and refreshes the cookie when the token has expired.
+  const { data } = await supabase.auth.getClaims()
+  const user = data?.claims?.sub ? { id: data.claims.sub } : null
 
   const { pathname, search } = request.nextUrl
   if (!user && !isPublic(pathname)) {

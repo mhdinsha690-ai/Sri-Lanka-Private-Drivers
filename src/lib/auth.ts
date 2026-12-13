@@ -4,22 +4,33 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import type { Worker } from '@/lib/types'
 
-/** The signed-in worker with role and permissions (cached per request). */
-export const getWorker = cache(async (): Promise<Worker | null> => {
+/**
+ * The signed-in user's id, from the verified session token (cached per request).
+ * getClaims() verifies the token locally when the project uses JWT signing keys, so it
+ * usually costs no network trip; Row Level Security still checks every query in the database.
+ */
+export const getUserId = cache(async (): Promise<string | null> => {
   const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return null
+  const { data } = await supabase.auth.getClaims()
+  return (data?.claims?.sub as string | undefined) ?? null
+})
 
-  const { data: w } = await supabase
-    .from('workers')
-    .select('id, username, full_name, phone, email, photo_key, is_active, must_change_password, last_login_at, role:roles(id, key, name)')
-    .eq('id', user.id)
-    .maybeSingle()
+/** The signed-in worker with role and permissions (cached per request, one database round trip). */
+export const getWorker = cache(async (): Promise<Worker | null> => {
+  const userId = await getUserId()
+  if (!userId) return null
+  const supabase = await createClient()
+
+  const [{ data: w }, { data: perms }, { data: driverId }] = await Promise.all([
+    supabase
+      .from('workers')
+      .select('id, username, full_name, phone, email, photo_key, is_active, must_change_password, last_login_at, role:roles(id, key, name)')
+      .eq('id', userId)
+      .maybeSingle(),
+    supabase.rpc('my_permissions'),
+    supabase.rpc('my_driver_id'),
+  ])
   if (!w || !w.is_active) return null
-
-  const [{ data: perms }, { data: driverId }] = await Promise.all([supabase.rpc('my_permissions'), supabase.rpc('my_driver_id')])
 
   return {
     ...(w as unknown as Omit<Worker, 'permissions' | 'driverId'>),

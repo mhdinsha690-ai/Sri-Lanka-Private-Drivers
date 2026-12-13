@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { requireWorker, can, canAny, ADMIN_AREA_PERMS } from '@/lib/auth'
+import { requireWorker, getUserId, can, canAny, ADMIN_AREA_PERMS } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { NAV_ITEMS } from '@/lib/constants'
 import { IDLE_MINUTES } from '@/lib/env'
@@ -9,19 +9,20 @@ import { SideNav, BottomNav, NotificationBell, UserMenu, type ShellNavItem, type
 import { IdleLogout } from '@/components/client-bits'
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const worker = await requireWorker()
   const supabase = await createClient()
+  const userId = (await getUserId()) ?? ''
+  // Worker, permissions and notifications load together in one round trip.
+  const [worker, { data: notes }, { count: unread }] = await Promise.all([
+    requireWorker(),
+    supabase.from('notifications').select('id, title, body, link, is_read, created_at').eq('worker_id', userId).order('created_at', { ascending: false }).limit(8),
+    supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('worker_id', userId).eq('is_read', false),
+  ])
 
   const items: ShellNavItem[] = NAV_ITEMS.filter((it) => {
     if (it.driver) return Boolean(worker.driverId)
     if (it.adminArea) return canAny(worker, ADMIN_AREA_PERMS)
     return !it.perm || can(worker, it.perm)
   }).map(({ href, label, icon }) => ({ href, label, icon }))
-
-  const [{ data: notes }, { count: unread }] = await Promise.all([
-    supabase.from('notifications').select('id, title, body, link, is_read, created_at').eq('worker_id', worker.id).order('created_at', { ascending: false }).limit(8),
-    supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('worker_id', worker.id).eq('is_read', false),
-  ])
 
   return (
     <div className="min-h-dvh lg:flex">
